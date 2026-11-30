@@ -3,11 +3,7 @@
   "name": "shoura-school-results",
   "main": "src/index.js",
   "compatibility_date": "2026-11-30",
-  "env": {
-    "production": {
-      "vars": {
-        "SUPABASE_URL": "https://lzawmesynzifqgoznipg.supabase.co"
-      }
-    }
+  "vars": {
+    "SUPABASE_URL": "https://lzawmesynzifqgoznipg.supabase.co"
   }
 }
