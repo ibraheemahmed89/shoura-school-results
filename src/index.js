@@ -28,7 +28,7 @@ export default {
           httpStatus: response.status,
           message: response.ok
             ? "تم الاتصال بقاعدة بيانات Supabase"
-            : "الاتصال وصل لكن توجد مشكلة في الاستجابة"
+            : "توجد مشكلة في الاتصال"
         });
       } catch (error) {
         return Response.json({
@@ -38,17 +38,6 @@ export default {
       }
     }
 
-    if (url.pathname === "/" || url.pathname === "/index.html") {
-      return new Response(
-        await fetch(new URL("/index.html", request.url)).then(r => r.text()),
-        {
-          headers: {
-            "Content-Type": "text/html; charset=UTF-8"
-          }
-        }
-      );
-    }
-
-    return new Response("Not Found", { status: 404 });
+    return env.ASSETS.fetch(request);
   }
 };
