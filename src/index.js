@@ -1,3 +1,4 @@
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -37,6 +38,17 @@ export default {
       }
     }
 
-    return new Response("School Results API");
+    if (url.pathname === "/" || url.pathname === "/index.html") {
+      return new Response(
+        await fetch(new URL("/index.html", request.url)).then(r => r.text()),
+        {
+          headers: {
+            "Content-Type": "text/html; charset=UTF-8"
+          }
+        }
+      );
+    }
+
+    return new Response("Not Found", { status: 404 });
   }
 };
