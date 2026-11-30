@@ -5,6 +5,7 @@ export default {
     if (url.pathname === "/api/health") {
       return Response.json({
         status: "ok",
+        message: "نظام نتائج مدرسة الشورة الثانية يعمل",
         hasSupabaseUrl: Boolean(env.SUPABASE_URL),
         hasSupabaseKey: Boolean(env.SUPABASE_ANON_KEY)
       });
