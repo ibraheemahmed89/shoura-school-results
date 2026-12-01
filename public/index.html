@@ -68,6 +68,24 @@ td input{width:75px;text-align:center;margin:2px}
 .small{font-size:13px;color:#64748b}
 footer{padding:12px}
 
+#parentResult{
+  margin-top:18px;
+  text-align:right
+}
+#parentResult table{
+  min-width:0
+}
+#parentResult input{
+  width:100%
+}
+.result-total{
+  background:#e8f5e9;
+  padding:14px;
+  border-radius:10px;
+  margin-top:12px;
+  line-height:2
+}
+
 @media print{
   body{background:white}
   header,#home,#adminEntry,#loginBox,#gradesArea,
@@ -109,9 +127,26 @@ footer{padding:12px}
   <section class="card" id="home">
     <h3>بوابة ولي الأمر</h3>
     <p>أهلاً بكم في نظام متابعة نتائج التلاميذ</p>
+
     <div class="notice">
-      ستظهر النتائج بعد اعتمادها ونشرها من إدارة المدرسة.
+      أدخل الرمز الخاص بالتلميذ لمشاهدة نتيجته بعد نشرها من إدارة المدرسة.
     </div>
+
+    <input
+      id="parentCode"
+      type="text"
+      placeholder="أدخل الرمز الخاص"
+      maxlength="32"
+      dir="ltr"
+      autocomplete="off"
+    >
+
+    <button id="parentButton" onclick="showParentResult()">
+      عرض النتيجة
+    </button>
+
+    <p id="parentMessage"></p>
+    <div id="parentResult" class="hidden"></div>
   </section>
 
   <!-- دخول المدير -->
@@ -257,7 +292,6 @@ async function verifyAdmin(user){
     throw new Error("هذا الحساب غير مخول لإدارة المدرسة.");
   }
 
-  document.getElementById("home").classList.add("hidden");
   document.getElementById("adminEntry").classList.add("hidden");
   document.getElementById("loginBox").classList.add("hidden");
   document.getElementById("dashboard").classList.remove("hidden");
@@ -563,6 +597,131 @@ async function generateParentCodes(){
   }finally{
     button.disabled = false;
     button.textContent = "توليد رموز أولياء الأمور";
+  }
+}
+
+/* عرض نتيجة ولي الأمر */
+async function showParentResult(){
+  const codeInput = document.getElementById("parentCode");
+  const button = document.getElementById("parentButton");
+  const messageElement = document.getElementById("parentMessage");
+  const resultArea = document.getElementById("parentResult");
+
+  const code = codeInput.value.trim();
+
+  resultArea.classList.add("hidden");
+  resultArea.replaceChildren();
+  messageElement.textContent = "";
+
+  if(!/^[a-f0-9]{32}$/i.test(code)){
+    messageElement.textContent = "يرجى إدخال الرمز الصحيح.";
+    messageElement.className = "error";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "جارٍ البحث عن النتيجة...";
+
+  try{
+    const response = await fetch("/api/parent/result",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json"
+      },
+      body:JSON.stringify({code})
+    });
+
+    const data = await response.json();
+
+    if(!response.ok || !data.success){
+      throw new Error(data.error || "تعذر عرض النتيجة.");
+    }
+
+    if(!data.published){
+      messageElement.textContent =
+        data.message || "النتائج لم تُنشر بعد.";
+      messageElement.className = "error";
+      return;
+    }
+
+    const title = document.createElement("h3");
+    title.textContent = "نتيجة التلميذ";
+    resultArea.appendChild(title);
+
+    const student = document.createElement("p");
+    student.textContent = "اسم التلميذ: " + data.student.name;
+    resultArea.appendChild(student);
+
+    const className = document.createElement("p");
+    className.textContent =
+      "الصف والشعبة: " + data.student.class_name;
+    resultArea.appendChild(className);
+
+    const exam = document.createElement("p");
+    exam.textContent =
+      "الامتحان: " + data.exam.title +
+      " - " + data.exam.month_name;
+    resultArea.appendChild(exam);
+
+    const table = document.createElement("table");
+    const head = document.createElement("thead");
+    const headRow = document.createElement("tr");
+
+    ["المادة","الدرجة","الدرجة الكاملة"].forEach(value=>{
+      const th = document.createElement("th");
+      th.textContent = value;
+      headRow.appendChild(th);
+    });
+
+    head.appendChild(headRow);
+    table.appendChild(head);
+
+    const body = document.createElement("tbody");
+
+    data.subjects.forEach(subject=>{
+      const row = document.createElement("tr");
+
+      [
+        subject.name,
+        subject.mark === null ? "لم تُسجل" : subject.mark,
+        subject.max_mark
+      ].forEach(value=>{
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+      });
+
+      body.appendChild(row);
+    });
+
+    table.appendChild(body);
+    resultArea.appendChild(table);
+
+    const summary = document.createElement("div");
+    summary.className = "result-total";
+
+    if(data.complete){
+      summary.textContent =
+        "المجموع: " + data.total +
+        " من " + data.maximumTotal +
+        " | المعدل: " + Number(data.average).toFixed(2) + "%";
+    }else{
+      summary.textContent =
+        "لم تكتمل درجات جميع المواد بعد.";
+    }
+
+    resultArea.appendChild(summary);
+    resultArea.classList.remove("hidden");
+
+    messageElement.textContent = "تم العثور على النتيجة.";
+    messageElement.className = "success";
+
+  }catch(error){
+    messageElement.textContent = error.message;
+    messageElement.className = "error";
+  }finally{
+    button.disabled = false;
+    button.textContent = "عرض النتيجة";
   }
 }
 
