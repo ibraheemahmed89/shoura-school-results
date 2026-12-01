@@ -1,6 +1,11 @@
 
 function json(data, status = 200) {
-  return Response.json(data, { status });
+  return Response.json(data, {
+    status,
+    headers: {
+      "Cache-Control": "no-store"
+    }
+  });
 }
 
 async function sha256(value) {
@@ -13,7 +18,16 @@ async function sha256(value) {
 
 function makeToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
-  return [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
+  return [...bytes]
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function adminHeaders(env) {
+  return {
+    apikey: env.SUPABASE_SECRET_KEY,
+    "Content-Type": "application/json"
+  };
 }
 
 export default {
@@ -78,7 +92,7 @@ export default {
           );
         }
 
-        // التحقق من جلسة Supabase الخاصة بالمدير
+        // التحقق من جلسة المدير
         const userResponse = await fetch(
           `${env.SUPABASE_URL}/auth/v1/user`,
           {
@@ -102,9 +116,7 @@ export default {
         const adminResponse = await fetch(
           `${env.SUPABASE_URL}/rest/v1/admin_users?user_id=eq.${encodeURIComponent(user.id)}&role=eq.admin&select=user_id&limit=1`,
           {
-            headers: {
-              apikey: env.SUPABASE_SECRET_KEY
-            }
+            headers: adminHeaders(env)
           }
         );
 
@@ -124,11 +136,7 @@ export default {
           );
         }
 
-        // ترويسات الاتصال الإداري
-        const headers = {
-          apikey: env.SUPABASE_SECRET_KEY,
-          "Content-Type": "application/json"
-        };
+        const headers = adminHeaders(env);
 
         // جلب التلاميذ والرموز الموجودة
         const [studentsResponse, existingResponse] =
@@ -184,7 +192,7 @@ export default {
           });
         }
 
-        // حفظ بصمات الرموز فقط في قاعدة البيانات
+        // حفظ بصمات الرموز فقط
         if (rows.length) {
           const insertResponse = await fetch(
             `${env.SUPABASE_URL}/rest/v1/parent_access`,
@@ -224,6 +232,205 @@ export default {
       }
     }
 
+    // عرض نتيجة التلميذ لولي الأمر
+    if (
+      url.pathname === "/api/parent/result" &&
+      request.method === "POST"
+    ) {
+      try {
+        if (!env.SUPABASE_SECRET_KEY) {
+          return json(
+            { error: "إعدادات الخادم غير مكتملة" },
+            500
+          );
+        }
+
+        const body = await request.json();
+        const code = String(body.code || "").trim();
+
+        // التحقق من صيغة الرمز
+        if (!/^[a-f0-9]{32}$/i.test(code)) {
+          return json(
+            { error: "الرمز غير صحيح" },
+            400
+          );
+        }
+
+        const headers = adminHeaders(env);
+        const tokenHash = await sha256(code);
+
+        // التحقق من الرمز الفعال
+        const accessResponse = await fetch(
+          `${env.SUPABASE_URL}/rest/v1/parent_access?token_hash=eq.${tokenHash}&is_active=eq.true&select=student_id&limit=1`,
+          { headers }
+        );
+
+        if (!accessResponse.ok) {
+          return json(
+            { error: "تعذر التحقق من الرمز" },
+            500
+          );
+        }
+
+        const accessRows = await accessResponse.json();
+
+        if (!accessRows.length) {
+          return json(
+            { error: "الرمز غير صحيح أو متوقف" },
+            401
+          );
+        }
+
+        const studentId = accessRows[0].student_id;
+
+        // البحث عن أحدث امتحان منشور فقط
+        const examResponse = await fetch(
+          `${env.SUPABASE_URL}/rest/v1/exams?published=eq.true&select=id,title,month_name&order=created_at.desc&limit=1`,
+          { headers }
+        );
+
+        if (!examResponse.ok) {
+          return json(
+            { error: "تعذر التحقق من نشر النتائج" },
+            500
+          );
+        }
+
+        const exams = await examResponse.json();
+
+        if (!exams.length) {
+          return json({
+            success: true,
+            published: false,
+            message: "النتائج لم تُنشر بعد"
+          });
+        }
+
+        const exam = exams[0];
+
+        // بيانات التلميذ المرتبط بالرمز فقط
+        const studentResponse = await fetch(
+          `${env.SUPABASE_URL}/rest/v1/students?id=eq.${encodeURIComponent(studentId)}&select=id,full_name,class_id&limit=1`,
+          { headers }
+        );
+
+        if (!studentResponse.ok) {
+          return json(
+            { error: "تعذر تحميل بيانات التلميذ" },
+            500
+          );
+        }
+
+        const studentRows = await studentResponse.json();
+
+        if (!studentRows.length) {
+          return json(
+            { error: "لم يتم العثور على التلميذ" },
+            404
+          );
+        }
+
+        const student = studentRows[0];
+
+        // جلب الصف والدرجات والمواد
+        const [classResponse, gradesResponse, subjectsResponse] =
+          await Promise.all([
+            fetch(
+              `${env.SUPABASE_URL}/rest/v1/classes?id=eq.${encodeURIComponent(student.class_id)}&select=name&limit=1`,
+              { headers }
+            ),
+            fetch(
+              `${env.SUPABASE_URL}/rest/v1/grades?student_id=eq.${encodeURIComponent(studentId)}&exam_id=eq.${encodeURIComponent(exam.id)}&select=subject_id,mark,max_mark`,
+              { headers }
+            ),
+            fetch(
+              `${env.SUPABASE_URL}/rest/v1/subjects?select=id,name&order=id`,
+              { headers }
+            )
+          ]);
+
+        if (
+          !classResponse.ok ||
+          !gradesResponse.ok ||
+          !subjectsResponse.ok
+        ) {
+          return json(
+            { error: "تعذر تحميل تفاصيل النتيجة" },
+            500
+          );
+        }
+
+        const classRows = await classResponse.json();
+        const grades = await gradesResponse.json();
+        const subjects = await subjectsResponse.json();
+
+        const gradeMap = new Map(
+          grades.map(grade => [
+            String(grade.subject_id),
+            grade
+          ])
+        );
+
+        const resultSubjects = subjects.map(subject => {
+          const grade = gradeMap.get(String(subject.id));
+
+          return {
+            name: subject.name,
+            mark: grade ? Number(grade.mark) : null,
+            max_mark: grade ? Number(grade.max_mark) : 100
+          };
+        });
+
+        const complete =
+          resultSubjects.length === 6 &&
+          resultSubjects.every(item => item.mark !== null);
+
+        const total = complete
+          ? resultSubjects.reduce(
+              (sum, item) => sum + item.mark,
+              0
+            )
+          : null;
+
+        // المعدل كنسبة من مجموع الدرجات الكاملة
+        const maximumTotal = complete
+          ? resultSubjects.reduce(
+              (sum, item) => sum + item.max_mark,
+              0
+            )
+          : null;
+
+        const average = complete && maximumTotal > 0
+          ? (total / maximumTotal) * 100
+          : null;
+
+        return json({
+          success: true,
+          published: true,
+          complete,
+          student: {
+            name: student.full_name,
+            class_name: classRows[0]?.name || ""
+          },
+          exam: {
+            title: exam.title,
+            month_name: exam.month_name
+          },
+          subjects: resultSubjects,
+          total,
+          maximumTotal,
+          average
+        });
+
+      } catch {
+        return json(
+          { error: "حدث خطأ أثناء عرض النتيجة" },
+          500
+        );
+      }
+    }
+
+    // بقية صفحات الموقع
     return env.ASSETS.fetch(request);
   }
 };
