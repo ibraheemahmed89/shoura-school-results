@@ -1,1 +1,62 @@
 
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نظام نتائج التلاميذ</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial;background:#f1f5f9;color:#1e293b}
+header{background:#123b32;color:white;text-align:center;padding:28px 12px}
+header h1{font-size:22px}
+main{max-width:480px;margin:30px auto;padding:15px}
+.card{background:white;padding:24px 18px;border-radius:15px;box-shadow:0 4px 18px #0001;text-align:center;margin-bottom:18px}
+h2{color:#123b32}
+input{width:100%;padding:14px;margin:10px 0;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;text-align:center}
+button{width:100%;padding:14px;background:#176b52;color:white;border:0;border-radius:9px;font-size:17px;cursor:pointer;margin-top:8px}
+.admin-btn{background:#334155}
+.notice{margin-top:18px;padding:12px;background:#fff7ed;color:#9a3412;border-radius:9px;font-size:14px;line-height:1.8}
+.hidden{display:none}
+footer{text-align:center;color:#64748b;padding:20px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>مدرسة الشورة الثانية الابتدائية للبنين</h1>
+<p>نظام نتائج التلاميذ الإلكتروني</p>
+</header>
+<main>
+<section class="card">
+<h2>بوابة ولي الأمر</h2>
+<p>أهلاً بكم في نظام متابعة نتائج التلاميذ</p>
+<input type="text" placeholder="رمز ولي الأمر" disabled>
+<button disabled>عرض النتيجة</button>
+<div class="notice">
+النظام قيد التجهيز. ستتوفر النتائج بعد إكمال الربط وتفعيل رموز أولياء الأمور ونشر النتائج من الإدارة.
+</div>
+</section>
+<section class="card">
+<h2>بوابة الإدارة</h2>
+<p>مخصصة لإدارة المدرسة</p>
+<button class="admin-btn" onclick="showLogin()">دخول الإدارة</button>
+<div id="login" class="hidden">
+<h2>تسجيل دخول المدير</h2>
+<input type="email" id="email" placeholder="البريد الإلكتروني">
+<input type="password" id="password" placeholder="كلمة المرور">
+<button disabled>تسجيل الدخول - قيد الربط</button>
+<p class="notice">سيتم تفعيل تسجيل الدخول الآمن بعد ربط النظام.</p>
+</div>
+</section>
+</main>
+<footer>
+إدارة المدرسة<br>
+المدير: الأستاذ إبراهيم أحمد ذياب
+</footer>
+<script>
+function showLogin(){
+document.getElementById("login").classList.toggle("hidden");
+}
+</script>
+</body>
+</html>
