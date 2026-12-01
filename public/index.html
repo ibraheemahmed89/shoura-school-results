@@ -5,54 +5,164 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>نظام نتائج التلاميذ</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Tahoma,Arial;background:#f1f5f9;color:#1e293b}
-header{background:#123b32;color:white;text-align:center;padding:28px 12px}
-main{max-width:480px;margin:30px auto;padding:15px}
-.card{background:white;padding:24px 18px;border-radius:15px;box-shadow:0 4px 18px #0001;text-align:center;margin-bottom:18px}
-h2{color:#123b32}
-input{width:100%;padding:14px;margin:10px 0;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;text-align:center}
-button{width:100%;padding:14px;background:#176b52;color:white;border:0;border-radius:9px;font-size:17px;cursor:pointer;margin-top:8px}
+body{
+  margin:0;
+  font-family:Tahoma,Arial;
+  background:#f1f5f9;
+  color:#1e293b
+}
+header{
+  background:#123b32;
+  color:white;
+  text-align:center;
+  padding:25px 12px
+}
+main{
+  max-width:520px;
+  margin:25px auto;
+  padding:15px
+}
+.card{
+  background:white;
+  padding:22px 18px;
+  border-radius:15px;
+  box-shadow:0 4px 18px #0001;
+  text-align:center;
+  margin-bottom:18px
+}
+h2,h3{color:#123b32}
+input{
+  width:100%;
+  padding:14px;
+  margin:10px 0;
+  border:1px solid #cbd5e1;
+  border-radius:9px;
+  font-size:16px;
+  text-align:center
+}
+button{
+  width:100%;
+  padding:13px;
+  background:#176b52;
+  color:white;
+  border:0;
+  border-radius:9px;
+  font-size:16px;
+  cursor:pointer;
+  margin-top:8px
+}
+button:disabled{opacity:.6}
 .admin-btn{background:#334155}
-.notice{margin-top:18px;padding:12px;background:#fff7ed;color:#9a3412;border-radius:9px;font-size:14px;line-height:1.8}
+.notice{
+  margin-top:15px;
+  padding:12px;
+  background:#fff7ed;
+  color:#9a3412;
+  border-radius:9px;
+  font-size:14px;
+  line-height:1.8
+}
+.class-item{
+  background:#f1f5f9;
+  padding:12px;
+  margin:8px 0;
+  border-radius:8px
+}
 .hidden{display:none}
-footer{text-align:center;color:#64748b;padding:20px;font-size:13px}
+footer{
+  text-align:center;
+  color:#64748b;
+  padding:20px;
+  font-size:13px
+}
 </style>
 </head>
+
 <body>
+
 <header>
 <h1>مدرسة الشورة الثانية الابتدائية للبنين</h1>
 <p>نظام نتائج التلاميذ الإلكتروني</p>
 </header>
 
 <main>
+
 <section class="card">
 <h2>بوابة ولي الأمر</h2>
 <p>أهلاً بكم في نظام متابعة نتائج التلاميذ</p>
+
 <input type="text" placeholder="رمز ولي الأمر" disabled>
 <button disabled>عرض النتيجة</button>
-<div class="notice">ستتوفر النتائج بعد إكمال تجهيز النظام ونشرها من الإدارة.</div>
+
+<div class="notice">
+ستتوفر النتائج بعد إكمال تجهيز النظام ونشرها من الإدارة.
+</div>
 </section>
 
 <section class="card">
+
 <h2>بوابة الإدارة</h2>
-<button class="admin-btn" onclick="showLogin()">دخول الإدارة</button>
+
+<button id="openLoginBtn" class="admin-btn"
+onclick="showLogin()">
+دخول الإدارة
+</button>
 
 <div id="login" class="hidden">
-<h2>تسجيل دخول المدير</h2>
-<input type="email" id="email" placeholder="البريد الإلكتروني">
-<input type="password" id="password" placeholder="كلمة المرور">
-<button id="loginBtn" onclick="loginAdmin()">تسجيل الدخول</button>
-<p id="message" class="notice">الدخول مخصص لإدارة المدرسة.</p>
+
+<h3>تسجيل دخول المدير</h3>
+
+<input type="email" id="email"
+placeholder="البريد الإلكتروني">
+
+<input type="password" id="password"
+placeholder="كلمة المرور">
+
+<button id="loginBtn" onclick="loginAdmin()">
+تسجيل الدخول
+</button>
+
+<p id="message" class="notice">
+الدخول مخصص لإدارة المدرسة.
+</p>
+
 </div>
 
 <div id="adminPanel" class="hidden">
+
 <h2>مرحباً بك في لوحة الإدارة</h2>
 <p>تم التحقق من صلاحية حساب المدير.</p>
-<button class="admin-btn" onclick="logoutAdmin()">تسجيل الخروج</button>
+
+<hr>
+
+<h3>إدارة الصفوف</h3>
+
+<input id="className" type="text"
+placeholder="اسم الصف، مثال: الرابع الابتدائي">
+
+<button id="addClassBtn" onclick="addClass()">
+إضافة الصف
+</button>
+
+<div id="classesList" class="notice">
+اضغط تحديث لعرض الصفوف.
 </div>
+
+<button class="admin-btn" onclick="loadClasses()">
+تحديث الصفوف
+</button>
+
+<button class="admin-btn" onclick="logoutAdmin()">
+تسجيل الخروج
+</button>
+
+</div>
+
 </section>
+
 </main>
 
 <footer>
@@ -61,70 +171,179 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:13px}
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
-const SUPABASE_URL = "https://lzawmesynzifqgoznipg.supabase.co";
-const SUPABASE_KEY = "sb_publishable_N7o3YJAXSi0A3dpNAdbErA_INuCoCHF";
+const SUPABASE_URL =
+"https://lzawmesynzifqgoznipg.supabase.co";
+
+const SUPABASE_KEY =
+"ضع_هنا_نفس_مفتاح_Publishable_العام_الموجود_في_ملفك_السابق";
 
 const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
+SUPABASE_URL,
+SUPABASE_KEY
 );
 
 function showLogin(){
-  document.getElementById("login").classList.toggle("hidden");
+document.getElementById("login").classList.toggle("hidden");
 }
 
 async function loginAdmin(){
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-  const message = document.getElementById("message");
-  const button = document.getElementById("loginBtn");
 
-  if(!email || !password){
-    message.textContent = "أدخل البريد الإلكتروني وكلمة المرور.";
-    return;
-  }
+const email =
+document.getElementById("email").value.trim();
 
-  button.disabled = true;
-  message.textContent = "جارٍ التحقق من بيانات الدخول...";
+const password =
+document.getElementById("password").value;
 
-  try {
-    const {data, error} = await db.auth.signInWithPassword({
-      email,
-      password
-    });
+const message =
+document.getElementById("message");
 
-    if(error) throw error;
+const button =
+document.getElementById("loginBtn");
 
-    const {data: admin, error: adminError} = await db
-      .from("admin_users")
-      .select("user_id")
-      .eq("user_id", data.user.id)
-      .maybeSingle();
+if(!email || !password){
+message.textContent = "أدخل البريد وكلمة المرور.";
+return;
+}
 
-    if(adminError || !admin){
-      await db.auth.signOut();
-      throw new Error("هذا الحساب غير مخوّل لإدارة المدرسة.");
-    }
+button.disabled = true;
+message.textContent = "جارٍ التحقق من الحساب...";
 
-    document.getElementById("login").classList.add("hidden");
-    document.getElementById("adminPanel").classList.remove("hidden");
-    message.textContent = "تم تسجيل الدخول بنجاح.";
+try{
 
-  } catch(error) {
-    message.textContent = error.message || "تعذر تسجيل الدخول.";
-  } finally {
-    button.disabled = false;
-  }
+const {data,error} =
+await db.auth.signInWithPassword({
+email,
+password
+});
+
+if(error) throw error;
+
+const {data:admin,error:adminError} =
+await db
+.from("admin_users")
+.select("user_id")
+.eq("user_id",data.user.id)
+.maybeSingle();
+
+if(adminError || !admin){
+await db.auth.signOut();
+throw new Error("الحساب غير مخوّل لإدارة المدرسة.");
+}
+
+document.getElementById("login").classList.add("hidden");
+document.getElementById("openLoginBtn").classList.add("hidden");
+document.getElementById("adminPanel").classList.remove("hidden");
+
+await loadClasses();
+
+}catch(error){
+
+message.textContent =
+error.message || "تعذر تسجيل الدخول.";
+
+}finally{
+
+button.disabled = false;
+
+}
+}
+
+async function loadClasses(){
+
+const list =
+document.getElementById("classesList");
+
+list.textContent = "جارٍ تحميل الصفوف...";
+
+const {data,error} = await db
+.from("classes")
+.select("id,name")
+.order("id");
+
+if(error){
+list.textContent = "خطأ: " + error.message;
+return;
+}
+
+if(!data || data.length === 0){
+list.textContent = "لا توجد صفوف مضافة حالياً.";
+return;
+}
+
+list.innerHTML = "";
+
+data.forEach(item=>{
+
+const row = document.createElement("div");
+row.className = "class-item";
+row.textContent = item.name;
+
+list.appendChild(row);
+
+});
+
+}
+
+async function addClass(){
+
+const input =
+document.getElementById("className");
+
+const button =
+document.getElementById("addClassBtn");
+
+const name = input.value.trim();
+
+if(!name){
+alert("اكتب اسم الصف أولاً.");
+return;
+}
+
+button.disabled = true;
+
+try{
+
+const {error} = await db
+.from("classes")
+.insert([{name:name}]);
+
+if(error) throw error;
+
+input.value = "";
+
+alert("تمت إضافة الصف بنجاح.");
+
+await loadClasses();
+
+}catch(error){
+
+alert("تعذر إضافة الصف: " + error.message);
+
+}finally{
+
+button.disabled = false;
+
+}
+
 }
 
 async function logoutAdmin(){
-  await db.auth.signOut();
-  document.getElementById("adminPanel").classList.add("hidden");
-  document.getElementById("login").classList.remove("hidden");
-  document.getElementById("password").value = "";
-  document.getElementById("message").textContent = "تم تسجيل الخروج.";
+
+await db.auth.signOut();
+
+document.getElementById("adminPanel").classList.add("hidden");
+document.getElementById("login").classList.remove("hidden");
+document.getElementById("openLoginBtn").classList.remove("hidden");
+
+document.getElementById("password").value = "";
+
+document.getElementById("message").textContent =
+"تم تسجيل الخروج.";
+
 }
 </script>
+
 </body>
 </html>
