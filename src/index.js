@@ -8,7 +8,8 @@ export default {
         status: "ok",
         message: "نظام نتائج مدرسة الشورة الثانية يعمل",
         hasSupabaseUrl: Boolean(env.SUPABASE_URL),
-        hasSupabaseKey: Boolean(env.SUPABASE_ANON_KEY)
+        hasSupabaseKey: Boolean(env.SUPABASE_ANON_KEY),
+        hasSupabaseSecretKey: Boolean(env.SUPABASE_SECRET_KEY)
       });
     }
 
@@ -18,7 +19,8 @@ export default {
           `${env.SUPABASE_URL}/rest/v1/classes?select=id&limit=1`,
           {
             headers: {
-              apikey: env.SUPABASE_ANON_KEY
+              apikey: env.SUPABASE_SECRET_KEY,
+              Authorization: `Bearer ${env.SUPABASE_SECRET_KEY}`
             }
           }
         );
