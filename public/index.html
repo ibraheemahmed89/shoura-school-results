@@ -9,7 +9,6 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:Tahoma,Arial;background:#f1f5f9;color:#1e293b}
 header{background:#123b32;color:white;text-align:center;padding:28px 12px}
-header h1{font-size:22px}
 main{max-width:480px;margin:30px auto;padding:15px}
 .card{background:white;padding:24px 18px;border-radius:15px;box-shadow:0 4px 18px #0001;text-align:center;margin-bottom:18px}
 h2{color:#123b32}
@@ -26,36 +25,105 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:13px}
 <h1>مدرسة الشورة الثانية الابتدائية للبنين</h1>
 <p>نظام نتائج التلاميذ الإلكتروني</p>
 </header>
+
 <main>
 <section class="card">
 <h2>بوابة ولي الأمر</h2>
 <p>أهلاً بكم في نظام متابعة نتائج التلاميذ</p>
 <input type="text" placeholder="رمز ولي الأمر" disabled>
 <button disabled>عرض النتيجة</button>
-<div class="notice">
-النظام قيد التجهيز. ستتوفر النتائج بعد إكمال الربط وتفعيل رموز أولياء الأمور ونشر النتائج من الإدارة.
-</div>
+<div class="notice">ستتوفر النتائج بعد إكمال تجهيز النظام ونشرها من الإدارة.</div>
 </section>
+
 <section class="card">
 <h2>بوابة الإدارة</h2>
-<p>مخصصة لإدارة المدرسة</p>
 <button class="admin-btn" onclick="showLogin()">دخول الإدارة</button>
+
 <div id="login" class="hidden">
 <h2>تسجيل دخول المدير</h2>
 <input type="email" id="email" placeholder="البريد الإلكتروني">
 <input type="password" id="password" placeholder="كلمة المرور">
-<button disabled>تسجيل الدخول - قيد الربط</button>
-<p class="notice">سيتم تفعيل تسجيل الدخول الآمن بعد ربط النظام.</p>
+<button id="loginBtn" onclick="loginAdmin()">تسجيل الدخول</button>
+<p id="message" class="notice">الدخول مخصص لإدارة المدرسة.</p>
+</div>
+
+<div id="adminPanel" class="hidden">
+<h2>مرحباً بك في لوحة الإدارة</h2>
+<p>تم التحقق من صلاحية حساب المدير.</p>
+<button class="admin-btn" onclick="logoutAdmin()">تسجيل الخروج</button>
 </div>
 </section>
 </main>
+
 <footer>
 إدارة المدرسة<br>
 المدير: الأستاذ إبراهيم أحمد ذياب
 </footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL = "https://lzawmesynzifqgoznipg.supabase.co";
+const SUPABASE_KEY = "sb_publishable_N7o3YJAXSi0A3dpNAdbErA_INuCoCHF";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
 function showLogin(){
-document.getElementById("login").classList.toggle("hidden");
+  document.getElementById("login").classList.toggle("hidden");
+}
+
+async function loginAdmin(){
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const message = document.getElementById("message");
+  const button = document.getElementById("loginBtn");
+
+  if(!email || !password){
+    message.textContent = "أدخل البريد الإلكتروني وكلمة المرور.";
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = "جارٍ التحقق من بيانات الدخول...";
+
+  try {
+    const {data, error} = await db.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if(error) throw error;
+
+    const {data: admin, error: adminError} = await db
+      .from("admin_users")
+      .select("user_id")
+      .eq("user_id", data.user.id)
+      .maybeSingle();
+
+    if(adminError || !admin){
+      await db.auth.signOut();
+      throw new Error("هذا الحساب غير مخوّل لإدارة المدرسة.");
+    }
+
+    document.getElementById("login").classList.add("hidden");
+    document.getElementById("adminPanel").classList.remove("hidden");
+    message.textContent = "تم تسجيل الدخول بنجاح.";
+
+  } catch(error) {
+    message.textContent = error.message || "تعذر تسجيل الدخول.";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function logoutAdmin(){
+  await db.auth.signOut();
+  document.getElementById("adminPanel").classList.add("hidden");
+  document.getElementById("login").classList.remove("hidden");
+  document.getElementById("password").value = "";
+  document.getElementById("message").textContent = "تم تسجيل الخروج.";
 }
 </script>
 </body>
