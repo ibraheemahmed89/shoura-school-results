@@ -1,9 +1,33 @@
-SELECT
-  column_name,
-  data_type,
-  column_default,
-  is_nullable
-FROM information_schema.columns
-WHERE table_schema = 'public'
-AND table_name = 'students'
-ORDER BY ordinal_position;
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نتائج مدرسة الشورة الثانية</title>
+<style>
+body{font-family:Tahoma,Arial;background:#f1f5f9;margin:0;color:#1e293b;text-align:center}
+header{background:#123b32;color:white;padding:25px 12px}
+main{max-width:500px;margin:30px auto;padding:15px}
+.card{background:white;padding:25px 15px;border-radius:14px;box-shadow:0 3px 12px #0001}
+.notice{background:#fff7ed;color:#9a3412;padding:14px;border-radius:8px;line-height:1.8}
+</style>
+</head>
+<body>
+<header>
+<h2>مدرسة الشورة الثانية الابتدائية للبنين</h2>
+<p>نظام نتائج التلاميذ الإلكتروني</p>
+</header>
+<main>
+<div class="card">
+<h3>بوابة ولي الأمر</h3>
+<p>أهلاً بكم في نظام متابعة نتائج التلاميذ</p>
+<div class="notice">
+النظام قيد التجهيز، وستظهر النتائج بعد إكمال الربط وتفعيل النظام من إدارة المدرسة.
+</div>
+</div>
+</main>
+<footer>
+<p>المدير: الأستاذ إبراهيم أحمد ذياب</p>
+</footer>
+</body>
+</html>
