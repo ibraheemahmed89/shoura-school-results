@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -72,12 +71,8 @@ footer{padding:12px}
   margin-top:18px;
   text-align:right
 }
-#parentResult table{
-  min-width:0
-}
-#parentResult input{
-  width:100%
-}
+#parentResult table{min-width:0}
+#parentResult input{width:100%}
 .result-total{
   background:#e8f5e9;
   padding:14px;
@@ -85,6 +80,19 @@ footer{padding:12px}
   margin-top:12px;
   line-height:2
 }
+.publish-box{
+  background:#f8fafc;
+  border:1px solid #ddd;
+  border-radius:12px;
+  padding:16px;
+  margin:18px 0
+}
+.publish-status{
+  font-weight:bold;
+  margin:12px
+}
+.publish-btn{background:#166534}
+.hide-btn{background:#b91c1c}
 
 @media print{
   body{background:white}
@@ -92,7 +100,7 @@ footer{padding:12px}
   #classSelect,.controls,#status,#saveButton,
   #dashboard>h3,#dashboard>p,#dashboard>button,
   #generateCodesButton,#codesMessage,
-  #codesArea>button,footer{
+  #codesArea>button,footer,.publish-box{
     display:none!important
   }
   #dashboard,#codesArea{
@@ -169,6 +177,28 @@ footer{padding:12px}
     <h3>لوحة إدارة المدرسة</h3>
     <p>مرحباً بك أستاذ إبراهيم أحمد ذياب</p>
     <p class="success">تم التحقق من صلاحية المدير بنجاح.</p>
+
+    <!-- التحكم بنشر النتائج -->
+    <section class="publish-box">
+      <h3>التحكم بنشر النتائج</h3>
+      <p id="publishStatus" class="publish-status">جارٍ تحميل حالة النتائج...</p>
+
+      <button
+        id="publishButton"
+        class="publish-btn"
+        onclick="setResultsPublished(true)">
+        نشر النتائج
+      </button>
+
+      <button
+        id="hideResultsButton"
+        class="hide-btn"
+        onclick="setResultsPublished(false)">
+        إخفاء النتائج
+      </button>
+
+      <p id="publishMessage"></p>
+    </section>
 
     <!-- رموز أولياء الأمور -->
     <section class="card" id="parentCodesSection">
@@ -368,7 +398,93 @@ async function loadSetup(){
     select.appendChild(option);
   });
 
+  await loadPublishStatus();
   message("تم تحميل الصفوف والمواد بنجاح.",true);
+}
+
+/* تحديث حالة نشر النتائج */
+async function loadPublishStatus(){
+  const status = document.getElementById("publishStatus");
+  const publishButton = document.getElementById("publishButton");
+  const hideButton = document.getElementById("hideResultsButton");
+
+  try{
+    const {data,error} = await db
+      .from("exams")
+      .select("published")
+      .eq("id",1)
+      .maybeSingle();
+
+    if(error) throw error;
+    if(!data) throw new Error("لم يتم العثور على الامتحان.");
+
+    if(data.published){
+      status.textContent = "حالة النتائج: منشورة";
+      status.className = "publish-status success";
+      publishButton.disabled = true;
+      hideButton.disabled = false;
+    }else{
+      status.textContent = "حالة النتائج: غير منشورة";
+      status.className = "publish-status error";
+      publishButton.disabled = false;
+      hideButton.disabled = true;
+    }
+  }catch(error){
+    status.textContent = "تعذر تحميل حالة النشر: " + error.message;
+    status.className = "publish-status error";
+  }
+}
+
+/* نشر النتائج أو إخفاؤها */
+async function setResultsPublished(published){
+  const messageElement = document.getElementById("publishMessage");
+  const publishButton = document.getElementById("publishButton");
+  const hideButton = document.getElementById("hideResultsButton");
+
+  const confirmed = confirm(
+    published
+      ? "هل راجعت الدرجات وتأكدت من صحتها؟ هل تريد نشر النتائج لأولياء الأمور؟"
+      : "هل تريد إخفاء النتائج عن أولياء الأمور؟"
+  );
+
+  if(!confirmed) return;
+
+  publishButton.disabled = true;
+  hideButton.disabled = true;
+  messageElement.textContent = "جارٍ تنفيذ العملية...";
+  messageElement.className = "";
+
+  try{
+    const {data:sessionData,error:sessionError} = await db.auth.getSession();
+
+    if(sessionError || !sessionData.session){
+      throw new Error("انتهت جلسة المدير. سجّل الدخول من جديد.");
+    }
+
+    const response = await fetch("/api/admin/set-results-published",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":"Bearer " + sessionData.session.access_token
+      },
+      body:JSON.stringify({published})
+    });
+
+    const result = await response.json();
+
+    if(!response.ok || !result.success){
+      throw new Error(result.error || "تعذر تنفيذ العملية.");
+    }
+
+    messageElement.textContent = result.message;
+    messageElement.className = "success";
+
+    await loadPublishStatus();
+  }catch(error){
+    messageElement.textContent = error.message;
+    messageElement.className = "error";
+    await loadPublishStatus();
+  }
 }
 
 /* تحميل التلاميذ والدرجات */
@@ -547,15 +663,12 @@ async function generateParentCodes(){
       throw new Error("انتهت جلسة المدير. سجّل الدخول من جديد.");
     }
 
-    const response = await fetch(
-      "/api/admin/generate-parent-codes",
-      {
-        method:"POST",
-        headers:{
-          "Authorization":"Bearer " + sessionData.session.access_token
-        }
+    const response = await fetch("/api/admin/generate-parent-codes",{
+      method:"POST",
+      headers:{
+        "Authorization":"Bearer " + sessionData.session.access_token
       }
-    );
+    });
 
     const result = await response.json();
 
@@ -653,8 +766,7 @@ async function showParentResult(){
     resultArea.appendChild(student);
 
     const className = document.createElement("p");
-    className.textContent =
-      "الصف والشعبة: " + data.student.class_name;
+    className.textContent = "الصف والشعبة: " + data.student.class_name;
     resultArea.appendChild(className);
 
     const exam = document.createElement("p");
@@ -706,8 +818,7 @@ async function showParentResult(){
         " من " + data.maximumTotal +
         " | المعدل: " + Number(data.average).toFixed(2) + "%";
     }else{
-      summary.textContent =
-        "لم تكتمل درجات جميع المواد بعد.";
+      summary.textContent = "لم تكتمل درجات جميع المواد بعد.";
     }
 
     resultArea.appendChild(summary);
