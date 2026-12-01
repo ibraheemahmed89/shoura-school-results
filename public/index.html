@@ -5,162 +5,122 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>نظام نتائج مدرسة الشورة الثانية</title>
-
 <style>
-* { box-sizing: border-box; }
-body {
-  font-family: Tahoma, Arial;
-  background: #f1f5f9;
-  margin: 0;
-  color: #1e293b;
-  text-align: center;
-}
-header {
-  background: #123b32;
-  color: white;
-  padding: 25px 12px;
-}
-main {
-  max-width: 500px;
-  margin: 30px auto;
-  padding: 15px;
-}
-.card {
-  background: white;
-  padding: 25px 15px;
-  border-radius: 14px;
-  box-shadow: 0 3px 12px #0001;
-  margin-bottom: 20px;
-}
-.notice {
-  background: #fff7ed;
-  color: #9a3412;
-  padding: 14px;
-  border-radius: 8px;
-  line-height: 1.8;
-}
-button {
-  background: #123b32;
-  color: white;
-  border: 0;
-  padding: 14px;
-  border-radius: 8px;
-  width: 100%;
-  font-size: 16px;
-  margin-top: 12px;
-  cursor: pointer;
-}
-button:disabled { opacity: .6; }
-input {
-  width: 95%;
-  padding: 13px;
-  margin: 10px auto;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  font-size: 16px;
-}
-.hidden { display: none; }
-#message { line-height: 1.8; color: #b45309; }
-.success { color: #166534 !important; }
-footer { padding: 15px; }
+*{box-sizing:border-box}
+body{font-family:Tahoma,Arial;background:#f1f5f9;margin:0;color:#1e293b;text-align:center}
+header{background:#123b32;color:white;padding:22px 10px}
+main{max-width:950px;margin:20px auto;padding:12px}
+.card{background:white;padding:20px 14px;border-radius:14px;box-shadow:0 3px 12px #0001;margin-bottom:18px}
+button,select,input{font:inherit;border-radius:8px;padding:11px;margin:6px}
+button{background:#123b32;color:white;border:0;cursor:pointer}
+button:disabled{opacity:.5}
+input,select{border:1px solid #ccc;max-width:100%}
+input{width:95%}
+.hidden{display:none!important}
+.notice{background:#fff7ed;color:#9a3412;padding:13px;border-radius:8px;line-height:1.8}
+.success{color:#166534}
+.error{color:#b91c1c}
+.controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.controls select{min-width:180px}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:650px}
+th,td{border:1px solid #ddd;padding:8px}
+th{background:#e2e8f0}
+td input{width:75px;text-align:center;margin:2px}
+.student-name{font-weight:bold;min-width:140px}
+.small{font-size:13px;color:#64748b}
 </style>
 </head>
-
 <body>
-
 <header>
-  <h2>مدرسة الشورة الثانية الابتدائية للبنين</h2>
-  <p>نظام نتائج التلاميذ الإلكتروني</p>
+<h2>مدرسة الشورة الثانية الابتدائية للبنين</h2>
+<p>نظام نتائج التلاميذ الإلكتروني</p>
 </header>
 
 <main>
+<div class="card" id="home">
+<h3>بوابة ولي الأمر</h3>
+<p>أهلاً بكم في نظام متابعة نتائج التلاميذ</p>
+<div class="notice">ستظهر النتائج بعد اعتمادها ونشرها من إدارة المدرسة.</div>
+</div>
 
-  <div class="card" id="home">
-    <h3>بوابة ولي الأمر</h3>
-    <p>أهلاً بكم في نظام متابعة نتائج التلاميذ</p>
-    <div class="notice">
-      النظام قيد التجهيز، وستظهر النتائج بعد اعتمادها
-      ونشرها من إدارة المدرسة.
-    </div>
-  </div>
+<div class="card" id="adminEntry">
+<h3>لوحة إدارة المدرسة</h3>
+<button onclick="showLogin()">دخول المدير</button>
+</div>
 
-  <div class="card" id="adminEntry">
-    <h3>لوحة إدارة المدرسة</h3>
-    <p>الدخول مخصص لإدارة المدرسة فقط.</p>
-    <button onclick="showLogin()">دخول المدير</button>
-  </div>
+<div class="card hidden" id="loginBox">
+<h3>تسجيل دخول المدير</h3>
+<input type="email" id="email" placeholder="البريد الإلكتروني" autocomplete="username">
+<input type="password" id="password" placeholder="كلمة المرور" autocomplete="current-password">
+<button id="loginButton" onclick="login()">تسجيل الدخول</button>
+<p id="loginMessage"></p>
+</div>
 
-  <div class="card hidden" id="loginBox">
-    <h3>تسجيل دخول المدير</h3>
+<div class="card hidden" id="dashboard">
+<h3>لوحة إدارة المدرسة</h3>
+<p>مرحباً بك أستاذ إبراهيم أحمد ذياب</p>
+<p class="success">تم التحقق من صلاحية المدير بنجاح.</p>
 
-    <input type="email" id="email"
-      placeholder="البريد الإلكتروني"
-      autocomplete="username">
+<div class="controls">
+<select id="classSelect">
+<option value="">اختر الصف والشعبة</option>
+</select>
+<button onclick="loadStudents()">عرض التلاميذ</button>
+</div>
 
-    <input type="password" id="password"
-      placeholder="كلمة المرور"
-      autocomplete="current-password">
-
-    <button id="loginButton" onclick="login()">
-      تسجيل الدخول
-    </button>
-
-    <p id="message"></p>
-  </div>
-
-  <div class="card hidden" id="dashboard">
-    <h3>لوحة إدارة المدرسة</h3>
-    <p>مرحباً بك أستاذ إبراهيم أحمد ذياب</p>
-    <p class="success">تم التحقق من صلاحية المدير بنجاح.</p>
-    <p>إدارة التلاميذ والدرجات قيد التجهيز.</p>
-    <button onclick="logout()">تسجيل الخروج</button>
-  </div>
-
+<p id="status"></p>
+<div id="gradesArea" class="hidden">
+<div class="notice">أدخل درجة كل مادة من 100، ثم اضغط حفظ الدرجات.</div>
+<div class="table-wrap">
+<table>
+<thead id="tableHead"></thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+<button id="saveButton" onclick="saveGrades()">حفظ الدرجات</button>
+<p class="small">يمكنك تعديل الدرجات وحفظها من جديد.</p>
+</div>
+<button onclick="logout()">تسجيل الخروج</button>
+</div>
 </main>
 
 <footer>
-  <p>المدير: الأستاذ إبراهيم أحمد ذياب</p>
+<p>المدير: الأستاذ إبراهيم أحمد ذياب</p>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <script>
-const SUPABASE_URL =
-  "https://lzawmesynzifqgoznipg.supabase.co";
+const SUPABASE_URL="https://lzawmesynzifqgoznipg.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_N7o3YJAXSi0A3dpNAdbErA_INuCoCHF";
 
-const SUPABASE_PUBLISHABLE_KEY =
-  "sb_publishable_N7o3YJAXSi0A3dpNAdbErA_INuCoCHF";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
+let currentExam=null;
+let subjects=[];
+let students=[];
 
-function showLogin() {
+function showLogin(){
   document.getElementById("loginBox").classList.remove("hidden");
-  document.getElementById("loginBox").scrollIntoView({
-    behavior: "smooth"
-  });
+  document.getElementById("loginBox").scrollIntoView({behavior:"smooth"});
 }
 
-function showMessage(message, success = false) {
-  const box = document.getElementById("message");
-  box.textContent = message;
-  box.className = success ? "success" : "";
+function message(text,success=false){
+  const el=document.getElementById("status");
+  el.textContent=text;
+  el.className=success?"success":"error";
 }
 
-async function verifyAdmin(user) {
-  const { data, error } = await db
-    .from("admin_users")
-    .select("role")
-    .eq("user_id", user.id)
-    .maybeSingle();
+function loginMessage(text){
+  document.getElementById("loginMessage").textContent=text;
+}
 
-  if (error) {
-    throw new Error("تعذر التحقق من صلاحيات المدير.");
-  }
+async function verifyAdmin(user){
+  const {data,error}=await db.from("admin_users")
+    .select("role").eq("user_id",user.id).maybeSingle();
 
-  if (!data || data.role !== "admin") {
+  if(error) throw new Error("تعذر التحقق من صلاحيات المدير.");
+  if(!data||data.role!=="admin"){
     await db.auth.signOut();
     throw new Error("هذا الحساب غير مخول لإدارة المدرسة.");
   }
@@ -169,67 +129,218 @@ async function verifyAdmin(user) {
   document.getElementById("adminEntry").classList.add("hidden");
   document.getElementById("loginBox").classList.add("hidden");
   document.getElementById("dashboard").classList.remove("hidden");
+
+  await loadSetup();
 }
 
-async function login() {
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-  const button = document.getElementById("loginButton");
+async function login(){
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("password").value;
+  const button=document.getElementById("loginButton");
 
-  if (!email || !password) {
-    showMessage("يرجى إدخال البريد الإلكتروني وكلمة المرور.");
+  if(!email||!password){
+    loginMessage("يرجى إدخال البريد وكلمة المرور.");
     return;
   }
 
-  button.disabled = true;
-  button.textContent = "جارٍ التحقق...";
+  button.disabled=true;
+  loginMessage("جارٍ التحقق...");
 
-  try {
-    const { data, error } = await db.auth.signInWithPassword({
-      email,
-      password
-    });
-
-    if (error) {
-      throw new Error("تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.");
-    }
-
+  try{
+    const {data,error}=await db.auth.signInWithPassword({email,password});
+    if(error) throw new Error("تعذر تسجيل الدخول. تحقق من البيانات.");
     await verifyAdmin(data.user);
-
-  } catch (error) {
-    showMessage(error.message);
-  } finally {
-    button.disabled = false;
-    button.textContent = "تسجيل الدخول";
+  }catch(e){
+    loginMessage(e.message);
+  }finally{
+    button.disabled=false;
+    button.textContent="تسجيل الدخول";
   }
 }
 
-async function logout() {
-  await db.auth.signOut();
+async function loadSetup(){
+  message("جارٍ تحميل الصفوف والمواد...");
 
-  document.getElementById("dashboard").classList.add("hidden");
-  document.getElementById("home").classList.remove("hidden");
-  document.getElementById("adminEntry").classList.remove("hidden");
-  document.getElementById("loginBox").classList.add("hidden");
-  document.getElementById("password").value = "";
-  showMessage("");
+  const [classResult,subjectResult,examResult]=await Promise.all([
+    db.from("classes").select("id,name").order("id"),
+    db.from("subjects").select("id,name").order("id"),
+    db.from("exams").select("id,title,published").eq("id",1).maybeSingle()
+  ]);
+
+  if(classResult.error) throw new Error("تعذر تحميل الصفوف: "+classResult.error.message);
+  if(subjectResult.error) throw new Error("تعذر تحميل المواد: "+subjectResult.error.message);
+  if(examResult.error) throw new Error("تعذر تحميل الامتحان: "+examResult.error.message);
+  if(!examResult.data) throw new Error("لم يتم العثور على سجل الامتحان رقم 1.");
+
+  currentExam=examResult.data;
+  subjects=subjectResult.data||[];
+
+  if(subjects.length!==6){
+    throw new Error("عدد المواد في قاعدة البيانات ليس ست مواد.");
+  }
+
+  const select=document.getElementById("classSelect");
+  select.innerHTML='<option value="">اختر الصف والشعبة</option>';
+
+  classResult.data.forEach(c=>{
+    const option=document.createElement("option");
+    option.value=c.id;
+    option.textContent=c.name;
+    select.appendChild(option);
+  });
+
+  message("تم تحميل الصفوف والمواد بنجاح.",true);
 }
 
-async function checkExistingSession() {
-  const { data, error } = await db.auth.getSession();
+async function loadStudents(){
+  const classId=document.getElementById("classSelect").value;
+  if(!classId){
+    message("يرجى اختيار الصف والشعبة.");
+    return;
+  }
 
-  if (error || !data.session) return;
+  message("جارٍ تحميل التلاميذ والدرجات...");
+  document.getElementById("gradesArea").classList.add("hidden");
 
-  try {
+  const {data:studentData,error:studentError}=await db
+    .from("students").select("id,full_name")
+    .eq("class_id",classId).order("full_name");
+
+  if(studentError){
+    message("تعذر تحميل التلاميذ: "+studentError.message);
+    return;
+  }
+
+  const {data:gradeData,error:gradeError}=await db
+    .from("grades").select("student_id,subject_id,mark")
+    .eq("exam_id",currentExam.id);
+
+  if(gradeError){
+    message("تعذر تحميل الدرجات: "+gradeError.message);
+    return;
+  }
+
+  students=studentData||[];
+  drawTable(gradeData||[]);
+  document.getElementById("gradesArea").classList.remove("hidden");
+  message("تم تحميل "+students.length+" تلميذاً.",true);
+}
+
+function drawTable(gradeData){
+  const head=document.getElementById("tableHead");
+  const body=document.getElementById("tableBody");
+  head.replaceChildren();
+  body.replaceChildren();
+
+  const headerRow=document.createElement("tr");
+  ["اسم التلميذ",...subjects.map(s=>s.name)].forEach(name=>{
+    const th=document.createElement("th");
+    th.textContent=name;
+    headerRow.appendChild(th);
+  });
+  head.appendChild(headerRow);
+
+  students.forEach(student=>{
+    const row=document.createElement("tr");
+    const nameCell=document.createElement("td");
+    nameCell.textContent=student.full_name;
+    nameCell.className="student-name";
+    row.appendChild(nameCell);
+
+    subjects.forEach(subject=>{
+      const cell=document.createElement("td");
+      const input=document.createElement("input");
+      input.type="number";
+      input.min="0";
+      input.max="100";
+      input.step="0.01";
+      input.placeholder="—";
+      input.dataset.student=student.id;
+      input.dataset.subject=subject.id;
+
+      const old=gradeData.find(g=>
+        String(g.student_id)===String(student.id)&&
+        String(g.subject_id)===String(subject.id)
+      );
+      if(old&&old.mark!==null) input.value=old.mark;
+
+      cell.appendChild(input);
+      row.appendChild(cell);
+    });
+    body.appendChild(row);
+  });
+}
+
+async function saveGrades(){
+  if(!currentExam||!students.length){
+    message("لا توجد بيانات للحفظ.");
+    return;
+  }
+
+  const inputs=[...document.querySelectorAll("#tableBody input")];
+  const records=[];
+
+  for(const input of inputs){
+    const value=input.value.trim();
+    if(value==="") continue;
+
+    const mark=Number(value);
+    if(!Number.isFinite(mark)||mark<0||mark>100){
+      message("تأكد أن جميع الدرجات بين صفر و100.");
+      input.focus();
+      return;
+    }
+
+    records.push({
+      student_id:Number(input.dataset.student),
+      subject_id:Number(input.dataset.subject),
+      exam_id:currentExam.id,
+      mark:mark,
+      max_mark:100
+    });
+  }
+
+  if(!records.length){
+    message("لم تدخل أي درجات بعد.");
+    return;
+  }
+
+  const button=document.getElementById("saveButton");
+  button.disabled=true;
+  button.textContent="جارٍ الحفظ...";
+
+  try{
+    const {error}=await db.from("grades").upsert(records,{
+      onConflict:"student_id,subject_id,exam_id"
+    });
+    if(error) throw error;
+    message("تم حفظ "+records.length+" درجة بنجاح.",true);
+  }catch(e){
+    message("لم يتم الحفظ: "+e.message);
+  }finally{
+    button.disabled=false;
+    button.textContent="حفظ الدرجات";
+  }
+}
+
+async function logout(){
+  await db.auth.signOut();
+  location.reload();
+}
+
+async function checkExistingSession(){
+  const {data,error}=await db.auth.getSession();
+  if(error||!data.session) return;
+
+  try{
     await verifyAdmin(data.session.user);
-  } catch (error) {
+  }catch(e){
     await db.auth.signOut();
-    showMessage(error.message);
+    message(e.message);
   }
 }
 
 checkExistingSession();
 </script>
-
 </body>
 </html>
