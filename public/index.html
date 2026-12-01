@@ -4,9 +4,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>نتائج مدرسة الشورة الثانية</title>
+<title>نظام نتائج مدرسة الشورة الثانية</title>
 
 <style>
+* { box-sizing: border-box; }
 body {
   font-family: Tahoma, Arial;
   background: #f1f5f9;
@@ -14,19 +15,16 @@ body {
   color: #1e293b;
   text-align: center;
 }
-
 header {
   background: #123b32;
   color: white;
   padding: 25px 12px;
 }
-
 main {
   max-width: 500px;
   margin: 30px auto;
   padding: 15px;
 }
-
 .card {
   background: white;
   padding: 25px 15px;
@@ -34,7 +32,6 @@ main {
   box-shadow: 0 3px 12px #0001;
   margin-bottom: 20px;
 }
-
 .notice {
   background: #fff7ed;
   color: #9a3412;
@@ -42,7 +39,6 @@ main {
   border-radius: 8px;
   line-height: 1.8;
 }
-
 button {
   background: #123b32;
   color: white;
@@ -52,93 +48,187 @@ button {
   width: 100%;
   font-size: 16px;
   margin-top: 12px;
+  cursor: pointer;
 }
-
+button:disabled { opacity: .6; }
 input {
-  width: 90%;
+  width: 95%;
   padding: 13px;
   margin: 10px auto;
   border: 1px solid #ccc;
   border-radius: 8px;
   font-size: 16px;
 }
-
-#login {
-  display: none;
-}
-
-#message {
-  color: #b45309;
-  line-height: 1.8;
-}
+.hidden { display: none; }
+#message { line-height: 1.8; color: #b45309; }
+.success { color: #166534 !important; }
+footer { padding: 15px; }
 </style>
 </head>
 
 <body>
 
 <header>
-<h2>مدرسة الشورة الثانية الابتدائية للبنين</h2>
-<p>نظام نتائج التلاميذ الإلكتروني</p>
+  <h2>مدرسة الشورة الثانية الابتدائية للبنين</h2>
+  <p>نظام نتائج التلاميذ الإلكتروني</p>
 </header>
 
 <main>
 
-<div class="card">
-<h3>بوابة ولي الأمر</h3>
-<p>أهلاً بكم في نظام متابعة نتائج التلاميذ</p>
+  <div class="card" id="home">
+    <h3>بوابة ولي الأمر</h3>
+    <p>أهلاً بكم في نظام متابعة نتائج التلاميذ</p>
+    <div class="notice">
+      النظام قيد التجهيز، وستظهر النتائج بعد اعتمادها
+      ونشرها من إدارة المدرسة.
+    </div>
+  </div>
 
-<div class="notice">
-النظام قيد التجهيز، وستظهر النتائج بعد اعتمادها ونشرها من إدارة المدرسة.
-</div>
-</div>
+  <div class="card" id="adminEntry">
+    <h3>لوحة إدارة المدرسة</h3>
+    <p>الدخول مخصص لإدارة المدرسة فقط.</p>
+    <button onclick="showLogin()">دخول المدير</button>
+  </div>
 
-<div class="card">
-<h3>لوحة إدارة المدرسة</h3>
-<p>الدخول مخصص لإدارة المدرسة فقط.</p>
-<button onclick="showLogin()">دخول المدير</button>
-</div>
+  <div class="card hidden" id="loginBox">
+    <h3>تسجيل دخول المدير</h3>
 
-<div class="card" id="login">
-<h3>تسجيل دخول المدير</h3>
+    <input type="email" id="email"
+      placeholder="البريد الإلكتروني"
+      autocomplete="username">
 
-<input type="email" id="email"
-placeholder="البريد الإلكتروني">
+    <input type="password" id="password"
+      placeholder="كلمة المرور"
+      autocomplete="current-password">
 
-<input type="password" id="password"
-placeholder="كلمة المرور">
+    <button id="loginButton" onclick="login()">
+      تسجيل الدخول
+    </button>
 
-<button onclick="login()">تسجيل الدخول</button>
+    <p id="message"></p>
+  </div>
 
-<p id="message"></p>
-</div>
+  <div class="card hidden" id="dashboard">
+    <h3>لوحة إدارة المدرسة</h3>
+    <p>مرحباً بك أستاذ إبراهيم أحمد ذياب</p>
+    <p class="success">تم التحقق من صلاحية المدير بنجاح.</p>
+    <p>إدارة التلاميذ والدرجات قيد التجهيز.</p>
+    <button onclick="logout()">تسجيل الخروج</button>
+  </div>
 
 </main>
 
 <footer>
-<p>المدير: الأستاذ إبراهيم أحمد ذياب</p>
+  <p>المدير: الأستاذ إبراهيم أحمد ذياب</p>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
+const SUPABASE_URL =
+  "https://lzawmesynzifqgoznipg.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY =
+  "sb_publishable_N7o3YJAXSi0A3dpNAdbErA_INuCoCHF";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
 function showLogin() {
-  document.getElementById("login").style.display = "block";
-  document.getElementById("login").scrollIntoView({
+  document.getElementById("loginBox").classList.remove("hidden");
+  document.getElementById("loginBox").scrollIntoView({
     behavior: "smooth"
   });
 }
 
-function login() {
+function showMessage(message, success = false) {
+  const box = document.getElementById("message");
+  box.textContent = message;
+  box.className = success ? "success" : "";
+}
+
+async function verifyAdmin(user) {
+  const { data, error } = await db
+    .from("admin_users")
+    .select("role")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error("تعذر التحقق من صلاحيات المدير.");
+  }
+
+  if (!data || data.role !== "admin") {
+    await db.auth.signOut();
+    throw new Error("هذا الحساب غير مخول لإدارة المدرسة.");
+  }
+
+  document.getElementById("home").classList.add("hidden");
+  document.getElementById("adminEntry").classList.add("hidden");
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+}
+
+async function login() {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
+  const button = document.getElementById("loginButton");
 
   if (!email || !password) {
-    document.getElementById("message").textContent =
-      "يرجى إدخال البريد الإلكتروني وكلمة المرور.";
+    showMessage("يرجى إدخال البريد الإلكتروني وكلمة المرور.");
     return;
   }
 
-  document.getElementById("message").textContent =
-    "لم يتم تفعيل تسجيل الدخول بعد. بانتظار ربط Supabase.";
+  button.disabled = true;
+  button.textContent = "جارٍ التحقق...";
+
+  try {
+    const { data, error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) {
+      throw new Error("تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.");
+    }
+
+    await verifyAdmin(data.user);
+
+  } catch (error) {
+    showMessage(error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "تسجيل الدخول";
+  }
 }
+
+async function logout() {
+  await db.auth.signOut();
+
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("home").classList.remove("hidden");
+  document.getElementById("adminEntry").classList.remove("hidden");
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("password").value = "";
+  showMessage("");
+}
+
+async function checkExistingSession() {
+  const { data, error } = await db.auth.getSession();
+
+  if (error || !data.session) return;
+
+  try {
+    await verifyAdmin(data.session.user);
+  } catch (error) {
+    await db.auth.signOut();
+    showMessage(error.message);
+  }
+}
+
+checkExistingSession();
 </script>
 
 </body>
