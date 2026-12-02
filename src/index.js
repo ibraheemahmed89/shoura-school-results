@@ -1,4 +1,3 @@
-
 function json(data, status = 200) {
   return Response.json(data, {
     status,
@@ -147,7 +146,8 @@ export default {
     if (path.startsWith("/api/admin/")) {
       if (
         request.method !== "POST" &&
-        path !== "/api/admin/term-grades"
+        path !== "/api/admin/term-grades" &&
+        path !== "/api/admin/results-status"
       )
         return json({ error: "طريقة الطلب غير مدعومة" }, 405);
 
@@ -219,6 +219,35 @@ export default {
         } catch {
           return json(
             { error: "حدث خطأ أثناء إضافة التلميذ" },
+            500
+          );
+        }
+      }
+
+      // قراءة حالة نشر النتائج
+      if (
+        path === "/api/admin/results-status" &&
+        request.method === "GET"
+      ) {
+        try {
+          const rows = await readJson(
+            `${env.SUPABASE_URL}/rest/v1/exams?id=eq.1&select=published&limit=1`,
+            headers
+          );
+
+          if (!rows.length)
+            return json(
+              { error: "لم يتم العثور على سجل النتائج" },
+              404
+            );
+
+          return json({
+            success: true,
+            published: rows[0].published === true,
+          });
+        } catch {
+          return json(
+            { error: "تعذر قراءة حالة نشر النتائج" },
             500
           );
         }
