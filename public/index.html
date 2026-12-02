@@ -1,87 +1,83 @@
-<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>نتائج مدرسة الشورة الثانية</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#172033;font-family:Tahoma,Arial,sans-serif;text-align:center}
-header{background:#123b32;color:#fff;padding:20px 10px}main{max-width:1200px;margin:18px auto;padding:10px}
-.card{background:#fff;padding:18px 12px;border-radius:13px;box-shadow:0 2px 12px #0001;margin-bottom:16px}
-button,input,select{font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin:4px}
-button{background:#123b32;color:#fff;border:0;cursor:pointer}button:disabled{opacity:.5}
-input{max-width:100%}.hidden{display:none!important}.notice{background:#fff7ed;padding:12px;border-radius:8px;line-height:1.8}
-.success{color:#166534}.error{color:#b91c1c}.small{font-size:13px;color:#64748b}
-.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.table-wrap{overflow:auto;max-width:100%}table{border-collapse:collapse;width:100%;min-width:900px}
-th,td{border:1px solid #d5dbe3;padding:6px}th{background:#e2e8f0;position:sticky;top:0}
-td input{width:76px;text-align:center;margin:1px;padding:7px}.student-name{min-width:150px;font-weight:bold}
-.publish-box{background:#f8fafc;border:1px solid #ddd;padding:14px;border-radius:10px;margin:14px 0}
-.hide-btn{background:#a11}.publish-btn{background:#176534}
-#parentResult{text-align:right;line-height:1.9}#parentResult table{min-width:950px;font-size:13px}
-.metric{background:#e8f5e9;padding:12px;border-radius:8px;margin:10px 0}
-@media print{header,#home,#adminEntry,#loginBox,.publish-box,#parentCodesSection,#classSelect,.controls,#status,#saveButton,footer{display:none!important}body{background:white}}
-</style></head>
-<body>
-<header><h2>مدرسة الشورة الثانية الابتدائية للبنين</h2><p>نظام نتائج التلاميذ الإلكتروني</p></header>
-<main>
-<section class="card" id="home">
-<h3>بوابة ولي الأمر</h3><p>أدخل الرمز الخاص بالتلميذ لمشاهدة نتيجته بعد نشرها.</p>
-<input id="parentCode" maxlength="32" dir="ltr" placeholder="الرمز الخاص" autocomplete="off">
-<button id="parentButton" onclick="showParentResult()">عرض النتيجة</button><p id="parentMessage"></p><div id="parentResult" class="hidden"></div>
-</section>
-<section class="card" id="adminEntry"><h3>لوحة إدارة المدرسة</h3><button onclick="showLogin()">دخول المدير</button></section>
-<section class="card hidden" id="loginBox"><h3>تسجيل دخول المدير</h3>
-<input id="email" type="email" placeholder="البريد الإلكتروني"><input id="password" type="password" placeholder="كلمة المرور">
-<button id="loginButton" onclick="login()">تسجيل الدخول</button><p id="loginMessage"></p></section>
-<section class="card hidden" id="dashboard">
-<h3>لوحة إدارة المدرسة</h3><p>مرحباً بك أستاذ إبراهيم أحمد ذياب</p>
-<div class="publish-box"><h3>التحكم بنشر النتائج</h3><p id="publishStatus">جارٍ التحميل...</p>
-<button id="publishButton" class="publish-btn" onclick="setResultsPublished(true)">نشر النتائج</button>
-<button id="hideResultsButton" class="hide-btn" onclick="setResultsPublished(false)">إخفاء النتائج</button><p id="publishMessage"></p></div>
-<section class="card" id="parentCodesSection"><h3>رموز أولياء الأمور</h3>
-<p class="notice">تظهر الرموز الجديدة مرة واحدة فقط. اطبعها واحتفظ بها.</p>
-<button id="generateCodesButton" onclick="generateParentCodes()">توليد رموز أولياء الأمور</button><p id="codesMessage"></p>
-<div id="codesArea" class="hidden"><button onclick="window.print()">طباعة الرموز</button><div class="table-wrap"><table><thead><tr><th>اسم التلميذ</th><th>الرمز</th></tr></thead><tbody id="codesBody"></tbody></table></div></div></section>
-<h3>إدخال درجات التلاميذ</h3>
-<div class="controls"><select id="classSelect"><option value="">اختر الصف والشعبة</option></select><button onclick="loadStudents()">عرض التلاميذ</button></div>
-<p id="status"></p><div id="gradesArea" class="hidden">
-<p class="notice">أدخل الدرجات اليدوية من 0 إلى 100. اترك الحقل فارغاً إذا لم تُسجل الدرجة بعد. المعدلات تحسب تلقائياً عند اكتمال المدخلات.</p>
-<div class="table-wrap"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div>
-<button id="saveButton" onclick="saveGrades()">حفظ الدرجات</button></div>
-<button onclick="logout()">تسجيل الخروج</button></section>
-</main><footer><p>المدير: الأستاذ إبراهيم أحمد ذياب</p></footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-"use strict";
-const SUPABASE_URL="https://lzawmesynzifqgoznipg.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY="sb_publishable_N7o3YJAXSi0A3dpNAdbErA_INuCoCHF";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-const API="/api";const ACADEMIC_YEAR="2026-2027";
-const FIELDS=[
- ["first_month_1","الشهر الأول ف1"],["first_month_2","الشهر الثاني ف1"],["first_month_3","الشهر الثالث ف1"],
- ["midyear","نصف السنة"],["second_month_1","الشهر الأول ف2"],["second_month_2","الشهر الثاني ف2"],["final_exam","الامتحان النهائي"]
-];
-let subjects=[],students=[],termRows=[],classes=[],exam=null;
-const $=id=>document.getElementById(id);
-function setMsg(id,t,ok=false){$(id).textContent=t;$(id).className=ok?"success":"error"}
-function showLogin(){$("loginBox").classList.remove("hidden")}
-async function sessionToken(){const {data,error}=await db.auth.getSession();if(error||!data.session)throw Error("انتهت جلسة المدير، سجّل الدخول من جديد.");return data.session.access_token}
-async function api(path,options={}){const token=await sessionToken();const res=await fetch(API+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,...(options.headers||{})}});const data=await res.json();if(!res.ok||data.success===false)throw Error(data.error||"تعذر تنفيذ الطلب");return data}
-async function verifyAdmin(user){const {data,error}=await db.from("admin_users").select("role").eq("user_id",user.id).maybeSingle();if(error)throw Error("تعذر التحقق من صلاحيات المدير");if(!data||data.role!=="admin"){await db.auth.signOut();throw Error("الحساب غير مخول للإدارة")}
-$("adminEntry").classList.add("hidden");$("loginBox").classList.add("hidden");$("dashboard").classList.remove("hidden");await loadSetup()}
-async function login(){const email=$("email").value.trim(),password=$("password").value; if(!email||!password)return setMsg("loginMessage","أدخل البريد وكلمة المرور");$("loginButton").disabled=true;try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw Error("تعذر تسجيل الدخول، تحقق من البيانات");await verifyAdmin(data.user)}catch(e){setMsg("loginMessage",e.message)}finally{$("loginButton").disabled=false}}
-async function loadSetup(){setMsg("status","جارٍ تحميل بيانات المدرسة...",true);
-const [c,s,e]=await Promise.all([db.from("classes").select("id,name").order("id"),db.from("subjects").select("id,name").order("id"),db.from("exams").select("id,title,published,month_name").eq("id",1).maybeSingle()]);
-if(c.error||s.error||e.error||!e.data)throw Error("تعذر تحميل الصفوف أو المواد أو سجل النتائج");
-classes=c.data;subjects=s.data;exam=e.data;
-$("classSelect").innerHTML='<option value="">اختر الصف والشعبة</option>'+classes.map(x=>`<option value="${x.id}">${escapeHtml(x.name)}</option>`).join("");
-await loadPublishStatus();setMsg("status","تم تحميل بيانات المدرسة بنجاح",true)}
+shoura-school-results
+Repository navigation
+Code
+Issues
+Pull requests
+shoura-school-results/public
+/
+index.html
+in
+main
+
+Edit
+
+Preview
+Indent mode
+
+Spaces
+Indent size
+
+2
+Line wrap mode
+
+No wrap
+Editing index.html file contents
+119
+120
+121
+122
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132
+133
+134
+135
+136
+137
+138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148
+149
+150
+151
+152
+153
+154
+155
+156
+157
+158
+159
+160
+}catch(e){
+setMsg("addStudentMessage",e.message);
+}finally{
+$("addStudentButton").disabled=false;
+}
+}
+
 async function loadPublishStatus(){const {data,error}=await db.from("exams").select("published").eq("id",1).maybeSingle();if(error||!data)return setMsg("publishStatus","تعذر تحميل حالة النشر");$("publishStatus").textContent=data.published?"حالة النتائج: منشورة":"حالة النتائج: غير منشورة";$("publishStatus").className=data.published?"success":"error";$("publishButton").disabled=!!data.published;$("hideResultsButton").disabled=!data.published}
 async function setResultsPublished(published){if(!confirm(published?"هل راجعت الدرجات وتريد نشر النتائج؟":"هل تريد إخفاء النتائج؟"))return;try{const d=await api("/admin/set-results-published",{method:"POST",body:JSON.stringify({published})});setMsg("publishMessage",d.message,true);await loadPublishStatus()}catch(e){setMsg("publishMessage",e.message)}}
+
 async function loadStudents(){const class_id=Number($("classSelect").value);if(!class_id)return setMsg("status","اختر الصف والشعبة أولاً");
 $("gradesArea").classList.add("hidden");setMsg("status","جارٍ تحميل التلاميذ والدرجات...",true);
 try{const d=await api("/admin/term-grades?class_id="+class_id);students=d.students;termRows=d.grades;subjects=d.subjects;drawTable();$("gradesArea").classList.remove("hidden");setMsg("status",`تم تحميل ${students.length} تلميذاً`,true)}catch(e){setMsg("status",e.message)}}
-function keyOf(student,subject,field){return `${student}:${subject}:${field}`}
+
 function getMark(sid,subid,field){const r=termRows.find(x=>String(x.student_id)===String(sid)&&String(x.subject_id)===String(subid)&&x.assessment_key===field);return r?.mark??""}
 function average(values){return values.every(v=>v!==null&&v!=="")?values.reduce((a,b)=>a+Number(b),0)/values.length:null}
 function fmt(v){return v===null?"—":Number(v).toFixed(2)}
@@ -91,17 +87,23 @@ students.forEach(st=>subjects.forEach(sub=>{const row=document.createElement("tr
 const values=[];FIELDS.forEach(([field])=>{const td=document.createElement("td"),inp=document.createElement("input");inp.type="number";inp.min="0";inp.max="100";inp.step="0.01";inp.placeholder="—";inp.dataset.student=st.id;inp.dataset.subject=sub.id;inp.dataset.field=field;inp.value=getMark(st.id,sub.id,field);td.append(inp);row.append(td);values.push(inp.value===""?null:Number(inp.value))});
 const first=average(values.slice(0,3)),second=average(values.slice(4,6)),effort=first!==null&&values[3]!==null&&second!==null?(first+values[3]+second)/3:null,final=effort!==null&&values[6]!==null?(effort+values[6])/2:null;
 [first,second,effort,final].forEach(v=>{const td=document.createElement("td");td.textContent=fmt(v);row.append(td)});body.append(row)}))}
+
 async function saveGrades(){const inputs=[...document.querySelectorAll("#tableBody input")],records=[];
 for(const i of inputs){if(i.value.trim()==="")continue;const mark=Number(i.value);if(!Number.isFinite(mark)||mark<0||mark>100){setMsg("status","كل درجة يجب أن تكون بين 0 و100");i.focus();return}records.push({student_id:Number(i.dataset.student),subject_id:Number(i.dataset.subject),assessment_key:i.dataset.field,mark})}
 if(!records.length)return setMsg("status","لا توجد درجات لإدخالها");
 $("saveButton").disabled=true;try{const d=await api("/admin/term-grades",{method:"POST",body:JSON.stringify({academic_year:ACADEMIC_YEAR,grades:records})});setMsg("status",`تم حفظ ${d.saved} درجة بنجاح`,true);await loadStudents()}catch(e){setMsg("status",e.message)}finally{$("saveButton").disabled=false}}
+
 async function generateParentCodes(){if(!confirm("توليد رموز جديدة للتلاميذ الذين لا يملكون رموزاً؟"))return;$("generateCodesButton").disabled=true;$("codesArea").classList.add("hidden");$("codesBody").replaceChildren();try{const d=await api("/admin/generate-parent-codes",{method:"POST"});d.codes.forEach(x=>{const tr=document.createElement("tr");for(const v of [x.student_name,x.code]){const td=document.createElement("td");td.textContent=v;tr.append(td)}$("codesBody").append(tr)});if(d.codes.length){$("codesArea").classList.remove("hidden");setMsg("codesMessage",`تم توليد ${d.created} رمزاً. اطبعها الآن.`,true)}else setMsg("codesMessage","لا توجد رموز جديدة؛ قد تكون الرموز موجودة سابقاً.")}catch(e){setMsg("codesMessage",e.message)}finally{$("generateCodesButton").disabled=false}}
+
 async function showParentResult(){const code=$("parentCode").value.trim();$("parentResult").classList.add("hidden");$("parentResult").replaceChildren();if(!/^[a-f0-9]{32}$/i.test(code))return setMsg("parentMessage","أدخل الرمز الصحيح");
 $("parentButton").disabled=true;try{const res=await fetch(API+"/parent/result",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})});const d=await res.json();if(!res.ok||!d.success)throw Error(d.error||"تعذر عرض النتيجة");if(!d.published)throw Error(d.message||"النتائج لم تنشر بعد");
 const box=$("parentResult");const h=document.createElement("h3");h.textContent="نتيجة التلميذ";box.append(h);const p=document.createElement("p");p.textContent=`الاسم: ${d.student.name} | الصف: ${d.student.class_name} | العام الدراسي: ${d.academic_year}`;box.append(p);
 const table=document.createElement("table"),thead=document.createElement("thead"),hr=document.createElement("tr");["المادة",...FIELDS.map(x=>x[1]),"معدل ف1","معدل ف2","السعي السنوي","النتيجة النهائية"].forEach(v=>{const th=document.createElement("th");th.textContent=v;hr.append(th)});thead.append(hr);table.append(thead);const tb=document.createElement("tbody");
 d.subjects.forEach(s=>{const tr=document.createElement("tr");[s.name,...FIELDS.map(([f])=>s.marks[f]??"—"),fmt(s.first_term_average),fmt(s.second_term_average),fmt(s.annual_effort),fmt(s.final_result)].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});tb.append(tr)});table.append(tb);box.append(table);box.classList.remove("hidden");setMsg("parentMessage","تم عرض النتيجة",true)}catch(e){setMsg("parentMessage",e.message)}finally{$("parentButton").disabled=false}}
+
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function logout(){await db.auth.signOut();location.reload()}
 (async()=>{const {data}=await db.auth.getSession();if(data.session){try{await verifyAdmin(data.session.user)}catch(e){await db.auth.signOut();setMsg("status",e.message)}}})();
 </script></body></html>
+
+Use Control + Shift + m to toggle the tab key moving focus. Alternatively, use esc then tab to move to the next interactive element on the page.
