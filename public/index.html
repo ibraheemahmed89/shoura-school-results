@@ -89,6 +89,13 @@ footer{padding:15px}
 </div>
 </section>
 
+<!-- بطاقة التحكم بنشر النتائج -->
+<section class="card">
+<h3>نشر النتائج</h3>
+<p id="publishStatus">جارٍ التحقق من حالة النتائج...</p>
+<button id="publishButton" onclick="togglePublish()">جارٍ التحميل...</button>
+</section>
+
 <h3>إدارة درجات التلاميذ</h3>
 <div class="controls">
 <select id="classSelect"><option value="">اختر الصف والشعبة</option></select>
@@ -173,22 +180,44 @@ $("dashboard").classList.remove("hidden");
 await loadSetup();
 }
 
-async function login(){
-const email=$("email").value.trim();
-const password=$("password").value;
-if(!email||!password)return setMsg("loginMessage","أدخل البريد وكلمة المرور.");
+// قراءة حالة نشر النتائج
+async function loadPublishStatus() {
+try {
+const d = await api("/admin/results-status");
+$("publishStatus").textContent = d.published
+? "حالة النتائج: منشورة"
+: "حالة النتائج: غير منشورة";
+$("publishStatus").className = d.published ? "success" : "error";
+$("publishButton").textContent = d.published
+? "إخفاء النتائج"
+: "نشر النتائج";
+} catch (e) {
+setMsg("publishStatus", e.message);
+$("publishButton").textContent = "تعذر تحميل حالة النشر";
+}
+}
 
-$("loginButton").disabled=true;
-setMsg("loginMessage","جارٍ تسجيل الدخول...",true);
+// نشر النتائج أو إخفاؤها
+async function togglePublish() {
+const current = $("publishButton").textContent === "إخفاء النتائج";
+const next = !current;
 
-try{
-const {data,error}=await db.auth.signInWithPassword({email,password});
-if(error)throw new Error("تعذر تسجيل الدخول. تحقق من البيانات.");
-await verifyAdmin(data.user);
-}catch(e){
-setMsg("loginMessage",e.message);
-}finally{
-$("loginButton").disabled=false;
+if (!confirm(next
+? "هل أنت متأكد من نشر النتائج لأولياء الأمور؟"
+: "هل أنت متأكد من إخفاء النتائج؟")) return;
+
+$("publishButton").disabled = true;
+try {
+const d = await api("/admin/set-results-published", {
+method: "POST",
+body: JSON.stringify({ published: next })
+});
+alert(d.message);
+await loadPublishStatus();
+} catch (e) {
+alert(e.message);
+} finally {
+$("publishButton").disabled = false;
 }
 }
 
@@ -211,6 +240,7 @@ cr.data.map(c=>'<option value="'+Number(c.id)+'">'+escapeHtml(c.name)+'</option>
 $("classSelect").innerHTML=options;
 $("newStudentClass").innerHTML=options;
 setMsg("status","تم تحميل الصفوف والمواد بنجاح.",true);
+await loadPublishStatus();
 }
 
 async function addStudent(){
