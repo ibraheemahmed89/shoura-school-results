@@ -56,7 +56,9 @@ footer{padding:15px}
 <input type="email" id="email" placeholder="البريد الإلكتروني" autocomplete="username">
 <input type="password" id="password" placeholder="كلمة المرور" autocomplete="current-password">
 <button id="loginButton" onclick="login()">تسجيل الدخول</button>
+<button type="button" id="resetRequestButton" onclick="sendPasswordReset()">نسيت كلمة المرور؟</button>
 <p id="loginMessage"></p>
+<p id="resetRequestMessage"></p>
 </section>
 
 <section class="card hidden" id="resetPasswordBox">
@@ -148,41 +150,41 @@ let recoveryMode=false;
 const $=id=>document.getElementById(id);
 
 function setMsg(id,text,ok=false){
-  $(id).textContent=text;
-  $(id).className=ok?"success":"error";
+$(id).textContent=text;
+$(id).className=ok?"success":"error";
 }
 
 function showLogin(){
-  $("loginBox").classList.remove("hidden");
-  $("loginBox").scrollIntoView({behavior:"smooth"});
+$("loginBox").classList.remove("hidden");
+$("loginBox").scrollIntoView({behavior:"smooth"});
 }
 
 async function api(path,options={}){
-  const {data}=await db.auth.getSession();
-  const headers={"Content-Type":"application/json",...(options.headers||{})};
-  if(data.session)headers.Authorization="Bearer "+data.session.access_token;
-  const response=await fetch("/api"+path,{...options,headers});
-  let result={};
-  try{result=await response.json()}catch{}
-  if(!response.ok||result.success===false)
-    throw new Error(result.error||"تعذر تنفيذ الطلب");
-  return result;
+const {data}=await db.auth.getSession();
+const headers={"Content-Type":"application/json",...(options.headers||{})};
+if(data.session)headers.Authorization="Bearer "+data.session.access_token;
+const response=await fetch("/api"+path,{...options,headers});
+let result={};
+try{result=await response.json()}catch{}
+if(!response.ok||result.success===false)
+throw new Error(result.error||"تعذر تنفيذ الطلب");
+return result;
 }
 
 async function verifyAdmin(user){
-  const {data,error}=await db.from("admin_users")
-    .select("role").eq("user_id",user.id).maybeSingle();
+const {data,error}=await db.from("admin_users")
+.select("role").eq("user_id",user.id).maybeSingle();
 
-  if(error)throw new Error("تعذر التحقق من صلاحيات المدير.");
-  if(!data||data.role!=="admin"){
-    await db.auth.signOut();
-    throw new Error("هذا الحساب غير مخول لإدارة المدرسة.");
-  }
-  $("adminEntry").classList.add("hidden");
-  $("loginBox").classList.add("hidden");
-  $("resetPasswordBox").classList.add("hidden");
-  $("dashboard").classList.remove("hidden");
-  await loadSetup();
+if(error)throw new Error("تعذر التحقق من صلاحيات المدير.");
+if(!data||data.role!=="admin"){
+await db.auth.signOut();
+throw new Error("هذا الحساب غير مخول لإدارة المدرسة.");
+}
+$("adminEntry").classList.add("hidden");
+$("loginBox").classList.add("hidden");
+$("resetPasswordBox").classList.add("hidden");
+$("dashboard").classList.remove("hidden");
+await loadSetup();
 }
 
 /* عند فتح رابط استعادة كلمة المرور، اعرض نموذج تعيين كلمة جديدة */
@@ -226,7 +228,9 @@ async function updatePassword(){
   }finally{
     $("resetPasswordButton").disabled=false;
   }
-}async function loadPublishStatus(){
+}
+
+async function loadPublishStatus(){
   try{
     const d=await api("/admin/results-status");
     $("publishStatus").textContent=d.published
@@ -277,13 +281,10 @@ async function loadSetup(){
 async function addStudent(){
   const full_name=$("newStudentName").value.trim();
   const class_id=Number($("newStudentClass").value);
-
   if(!full_name)return setMsg("addStudentMessage","اكتب اسم التلميذ أولاً.");
   if(!class_id)return setMsg("addStudentMessage","اختر الصف والشعبة.");
-
   $("addStudentButton").disabled=true;
   setMsg("addStudentMessage","جارٍ إضافة التلميذ...",true);
-
   try{
     const d=await api("/admin/students",{
       method:"POST",body:JSON.stringify({full_name,class_id})
@@ -324,60 +325,38 @@ function average(values){
   return values.every(v=>v!==null&&v!=="")
     ?values.reduce((a,b)=>a+Number(b),0)/values.length:null;
 }
-
 function fmt(v){return v===null?"—":Number(v).toFixed(2)}
 
 function drawTable(){
   const head=$("tableHead"),body=$("tableBody");
   head.replaceChildren();body.replaceChildren();
   const tr=document.createElement("tr");
-
   ["اسم التلميذ","المادة",...FIELDS.map(x=>x[1]),
    "معدل ف1","معدل ف2","السعي السنوي","النتيجة النهائية"].forEach(x=>{
-    const th=document.createElement("th");
-    th.textContent=x;
-    tr.append(th);
+    const th=document.createElement("th");th.textContent=x;tr.append(th);
   });
   head.append(tr);
 
   students.forEach(st=>subjects.forEach(sub=>{
     const row=document.createElement("tr");
-    const name=document.createElement("td");
-    const subject=document.createElement("td");
-    name.textContent=st.full_name;
-    name.className="student-name";
-    subject.textContent=sub.name;
-    row.append(name,subject);
-
+    const name=document.createElement("td"),subject=document.createElement("td");
+    name.textContent=st.full_name;name.className="student-name";
+    subject.textContent=sub.name;row.append(name,subject);
     const values=[];
     FIELDS.forEach(([field])=>{
-      const td=document.createElement("td");
-      const inp=document.createElement("input");
-      inp.type="number";
-      inp.min="0";
-      inp.max="100";
-      inp.step="0.01";
-      inp.placeholder="—";
-      inp.dataset.student=st.id;
-      inp.dataset.subject=sub.id;
-      inp.dataset.field=field;
-      inp.value=getMark(st.id,sub.id,field);
-      td.append(inp);
-      row.append(td);
+      const td=document.createElement("td"),inp=document.createElement("input");
+      inp.type="number";inp.min="0";inp.max="100";inp.step="0.01";inp.placeholder="—";
+      inp.dataset.student=st.id;inp.dataset.subject=sub.id;inp.dataset.field=field;
+      inp.value=getMark(st.id,sub.id,field);td.append(inp);row.append(td);
       values.push(inp.value===""?null:Number(inp.value));
     });
-
     const first=average(values.slice(0,3));
     const second=average(values.slice(4,6));
     const effort=first!==null&&values[3]!==null&&second!==null
       ?(first+values[3]+second)/3:null;
-    const final=effort!==null&&values[6]!==null
-      ?(effort+values[6])/2:null;
-
+    const final=effort!==null&&values[6]!==null?(effort+values[6])/2:null;
     [first,second,effort,final].forEach(v=>{
-      const td=document.createElement("td");
-      td.textContent=fmt(v);
-      row.append(td);
+      const td=document.createElement("td");td.textContent=fmt(v);row.append(td);
     });
     body.append(row);
   }));
@@ -386,26 +365,20 @@ function drawTable(){
 async function saveGrades(){
   const inputs=[...document.querySelectorAll("#tableBody input")];
   const records=[];
-
   for(const i of inputs){
     if(i.value.trim()==="")continue;
     const mark=Number(i.value);
     if(!Number.isFinite(mark)||mark<0||mark>100){
-      setMsg("status","يجب أن تكون كل درجة بين 0 و100.");
-      i.focus();
-      return;
+      setMsg("status","يجب أن تكون كل درجة بين 0 و100.");i.focus();return;
     }
     records.push({
       student_id:Number(i.dataset.student),
       subject_id:Number(i.dataset.subject),
-      assessment_key:i.dataset.field,
-      mark
+      assessment_key:i.dataset.field,mark
     });
   }
-
   if(!records.length)return setMsg("status","لا توجد درجات لإدخالها.");
   $("saveButton").disabled=true;
-
   try{
     const d=await api("/admin/term-grades",{
       method:"POST",
@@ -419,101 +392,64 @@ async function saveGrades(){
 
 async function generateParentCodes(){
   if(!confirm("هل تريد توليد رموز جديدة للتلاميذ الذين لا يملكون رموزاً؟"))return;
-
   $("generateCodesButton").disabled=true;
-  $("codesArea").classList.add("hidden");
-  $("codesBody").replaceChildren();
-
+  $("codesArea").classList.add("hidden");$("codesBody").replaceChildren();
   try{
     const d=await api("/admin/generate-parent-codes",{method:"POST"});
     (d.codes||[]).forEach(x=>{
       const tr=document.createElement("tr");
       [x.student_name,x.code].forEach(v=>{
-        const td=document.createElement("td");
-        td.textContent=v;
-        tr.append(td);
+        const td=document.createElement("td");td.textContent=v;tr.append(td);
       });
       $("codesBody").append(tr);
     });
-
     if(d.codes?.length){
       $("codesArea").classList.remove("hidden");
       setMsg("codesMessage","تم توليد "+d.created+" رمزاً. اطبعها واحفظها بأمان.",true);
-    }else{
-      setMsg("codesMessage","لا توجد رموز جديدة للتوليد.",true);
-    }
+    }else setMsg("codesMessage","لا توجد رموز جديدة للتوليد.",true);
   }catch(e){setMsg("codesMessage",e.message)}
   finally{$("generateCodesButton").disabled=false}
 }
 
 async function showParentResult(){
   const code=$("parentCode").value.trim();
-  $("parentResult").classList.add("hidden");
-  $("parentResult").replaceChildren();
-
+  $("parentResult").classList.add("hidden");$("parentResult").replaceChildren();
   if(!/^[a-f0-9]{32}$/i.test(code))
     return setMsg("parentMessage","أدخل الرمز الصحيح.");
-
   $("parentButton").disabled=true;
-
   try{
     const response=await fetch("/api/parent/result",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
+      method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({code})
     });
     const d=await response.json();
-
-    if(!response.ok||!d.success)
-      throw new Error(d.error||"تعذر عرض النتيجة.");
-    if(!d.published)
-      throw new Error(d.message||"النتائج لم تُنشر بعد.");
-
-    const box=$("parentResult");
-    const h=document.createElement("h3");
-    h.textContent="نتيجة التلميذ";
-    box.append(h);
-
+    if(!response.ok||!d.success)throw new Error(d.error||"تعذر عرض النتيجة.");
+    if(!d.published)throw new Error(d.message||"النتائج لم تُنشر بعد.");
+    const box=$("parentResult"),h=document.createElement("h3");
+    h.textContent="نتيجة التلميذ";box.append(h);
     const p=document.createElement("p");
     p.textContent="الاسم: "+d.student.name+" | الصف: "+d.student.class_name;
     box.append(p);
-
-    const table=document.createElement("table");
-    const thead=document.createElement("thead");
+    const table=document.createElement("table"),thead=document.createElement("thead");
     const hr=document.createElement("tr");
-
-    ["المادة",...FIELDS.map(x=>x[1]),
-     "معدل ف1","معدل ف2","السعي السنوي","النتيجة النهائية"].forEach(v=>{
-      const th=document.createElement("th");
-      th.textContent=v;
-      hr.append(th);
+    ["المادة",...FIELDS.map(x=>x[1]),"معدل ف1","معدل ف2","السعي السنوي","النتيجة النهائية"].forEach(v=>{
+      const th=document.createElement("th");th.textContent=v;hr.append(th);
     });
-
-    thead.append(hr);
-    table.append(thead);
-
+    thead.append(hr);table.append(thead);
     const tb=document.createElement("tbody");
     (d.subjects||[]).forEach(s=>{
       const tr=document.createElement("tr");
       [s.name,...FIELDS.map(([f])=>s.marks?.[f]??"—"),
        fmt(s.first_term_average),fmt(s.second_term_average),
        fmt(s.annual_effort),fmt(s.final_result)].forEach(v=>{
-        const td=document.createElement("td");
-        td.textContent=v;
-        tr.append(td);
+        const td=document.createElement("td");td.textContent=v;tr.append(td);
       });
       tb.append(tr);
     });
-
-    table.append(tb);
-    box.append(table);
-    box.classList.remove("hidden");
+    table.append(tb);box.append(table);box.classList.remove("hidden");
     setMsg("parentMessage","تم عرض النتيجة.",true);
-  }catch(e){
-    setMsg("parentMessage",e.message);
-  }finally{
-    $("parentButton").disabled=false;
-  }
+  }catch(e){setMsg("parentMessage",e.message)}
+  finally{$("parentButton").disabled=false}
 }
 
 function escapeHtml(s){
@@ -522,25 +458,39 @@ function escapeHtml(s){
   }[c]));
 }
 
-async function login(){
+async function sendPasswordReset(){
   const email=$("email").value.trim();
-  const password=$("password").value;
+  if(!email){
+    return setMsg("resetRequestMessage","أدخل البريد الإلكتروني أولاً.");
+  }
 
-  if(!email||!password)
-    return setMsg("loginMessage","أدخل البريد الإلكتروني وكلمة المرور.");
+  $("resetRequestButton").disabled=true;
+  setMsg("resetRequestMessage","جارٍ إرسال رابط الاستعادة...",true);
+  try{
+    const {error}=await db.auth.resetPasswordForEmail(email,{
+      redirectTo:window.location.origin
+    });
+    if(error)throw error;
+    setMsg("resetRequestMessage",
+      "إذا كان البريد مسجلاً، فستصلك رسالة لاستعادة كلمة المرور. تحقق من بريدك.",true);
+  }catch(e){
+    setMsg("resetRequestMessage","تعذر الإرسال: "+(e.message||"خطأ غير معروف"));
+  }finally{
+    $("resetRequestButton").disabled=false;
+  }
+}
 
+async function login(){
+  const email=$("email").value.trim(),password=$("password").value;
+  if(!email||!password)return setMsg("loginMessage","أدخل البريد الإلكتروني وكلمة المرور.");
   $("loginButton").disabled=true;
   setMsg("loginMessage","جارٍ تسجيل الدخول...",true);
-
   try{
     const {data,error}=await db.auth.signInWithPassword({email,password});
     if(error)throw error;
     await verifyAdmin(data.user);
-  }catch(e){
-    setMsg("loginMessage",e.message||"تعذر تسجيل الدخول.");
-  }finally{
-    $("loginButton").disabled=false;
-  }
+  }catch(e){setMsg("loginMessage",e.message||"تعذر تسجيل الدخول.")}
+  finally{$("loginButton").disabled=false}
 }
 
 async function logout(){
@@ -551,9 +501,8 @@ async function logout(){
 (async()=>{
   const {data}=await db.auth.getSession();
   if(data.session&&!recoveryMode){
-    try{
-      await verifyAdmin(data.session.user);
-    }catch(e){
+    try{await verifyAdmin(data.session.user)}
+    catch(e){
       await db.auth.signOut();
       setMsg("status",e.message);
     }
